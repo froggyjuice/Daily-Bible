@@ -366,7 +366,6 @@ async function selectDate(dateStr) {
     if (currentDate !== dateStr) return;  // 그사이 다른 날짜를 눌렀으면 버림
     parseAndRender(data.content);
     applyBookmarks();
-    setAudio(data.mediaUrl, data.speaker);
     const hymnBtn = document.getElementById('btn-hymn');
     hymnBtn.style.display = currentHymn ? '' : 'none';
     hymnBtn.textContent = currentHymn ? `🎵 찬송 ${currentHymn}장` : '🎵 찬송';
@@ -657,7 +656,6 @@ async function writeClipboard(text) {
 function clearPanels() {
   document.getElementById('more-wrap').style.display = 'none';
   closeMore();
-  setAudio(null, null);
   ['bonmun','haeseol'].forEach(t => {
     document.getElementById(`empty-${t}`).style.display = 'flex';
     document.getElementById(`${t}-body`).innerHTML = '';
@@ -1118,7 +1116,7 @@ function onMemoInput() {
 
 
 // ═══════════════════════════════════════════
-//  ⋯ 더보기 — 듣기 · 찬송 · 유튜브 · 검색 · 같이 읽어요 · 갓피플성경
+//  🔎 더깊게 메뉴 열고 닫기
 // ═══════════════════════════════════════════
 function toggleMore() {
   const open = document.getElementById('more-menu').classList.toggle('open');
@@ -1146,28 +1144,7 @@ document.addEventListener('keydown', e => {
 
 
 // ═══════════════════════════════════════════
-//  공식 오디오 (성서유니온 mp3 — 본문낭독 + 오디오해설, 매일성경/순 공통)
-// ═══════════════════════════════════════════
-let currentMedia = { url: null, speaker: null };
-
-// 성서유니온 음원 서버는 공식 사이트 밖에서의 재생을 막아서(403), 🎧 듣기는 공식 '오늘의 말씀' 페이지를 연다
-const OFFICIAL_TODAY = 'https://sum.su.or.kr:8888/bible/today';
-
-function setAudio(url, speaker) {
-  currentMedia = { url, speaker };
-  document.getElementById('btn-audio').style.display = url ? '' : 'none';
-}
-
-function openAudio() {
-  if (currentDate && currentDate !== todayKST()) {
-    showToast('공식 사이트에서는 오늘 말씀 음원이 재생돼요', 'info', 3000);
-  }
-  window.open(OFFICIAL_TODAY, '_blank', 'noopener');
-}
-
-
-// ═══════════════════════════════════════════
-//  🔎 더깊게: 듣기 · 찬송 · 설교검색 · 구글검색 · 공유
+//  🔎 더깊게: 찬송 · 설교검색 · 구글검색 · 공유
 // ═══════════════════════════════════════════
 function passageRef() {
   const b = currentBookInfo;
