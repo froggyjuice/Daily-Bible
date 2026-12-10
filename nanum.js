@@ -65,8 +65,6 @@ async function loadComments(dateStr, { quiet = false } = {}) {
 function setCommentCount(n) {
   const label = n ? String(n) : '';
   document.getElementById('comment-badge').textContent = label;
-  document.getElementById('nanum-count').textContent = label;
-  document.getElementById('nanum-open').classList.toggle('has', !!n);
 }
 
 

@@ -1041,7 +1041,6 @@ html, body {
 .chip:hover { color: var(--gold-light); border-color: var(--gold-dim); }
 
 /* ── ⋯ 더보기 메뉴 (본문 탭 옆) ───────────── */
-.more-wrap { position: relative; display: inline-block; }
 .more-btn.active { color: var(--gold-light); }
 .more-menu {
   display: none;
@@ -1135,23 +1134,6 @@ html, body {
   .tab-btn { padding: 8px 9px 10px; font-size: .78rem; }
 }
 
-/* ── 공식 오디오 바 ───────────────────────── */
-.audio-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 24px 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-  flex-shrink: 0;
-}
-.audio-bar audio { width: 100%; max-width: 720px; height: 36px; }
-.audio-speaker { font-size: .7rem; color: var(--text-3); }
-
-@media (max-width: 768px) {
-  .audio-bar { padding: 8px 12px 10px; }
-}
-
 /* ── 책 펼침면 (본문 | 해설) ───────────────── */
 .book {
   flex: 1;
@@ -1228,8 +1210,7 @@ html, body {
 
 /* 좁은 화면에서 메모·나눔 입력 중(키보드): 배너는 숨기고, 칸이 먼저 자리 잡은 뒤 남는 높이를 책이 씀 */
 @media (max-width: 900px) {
-  body.typing .install-banner,
-  body.typing .audio-bar { display: none !important; }
+  body.typing .install-banner { display: none !important; }
   body.typing .dock.open { flex-shrink: 1; min-height: 0; display: flex; flex-direction: column; }
   body.typing .dock-drawer { max-height: none; min-height: 0; flex: 1; }
 }
@@ -1687,35 +1668,7 @@ html, body {
   .pg-item-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
-/* ── 💬 오늘의 나눔 (헤더 버튼 + 게시판 창) ───────────── */
-.nn-open {
-  margin-left: auto;
-  flex-shrink: 0;
-  display: flex; align-items: center; gap: 6px;
-  height: 36px;
-  padding: 0 12px 0 9px;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  font-family: inherit; color: var(--text);
-  cursor: pointer;
-  transition: border-color .15s;
-}
-.nn-open:hover { border-color: var(--gold-dim); }
-.nn-open + .jr-open { margin-left: 0; }
-.nn-open-icon { font-size: 1rem; line-height: 1; }
-.nn-mini { font-size: .8rem; font-weight: 600; color: var(--gold-light); white-space: nowrap; }
-.nn-count:not(:empty) {
-  min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 9px;
-  background: var(--gold); color: var(--on-accent);
-  font: 700 .66rem/18px 'Inter', sans-serif; text-align: center;
-}
-@media (max-width: 768px) {
-  .nn-open { height: 32px; gap: 3px; padding: 0 7px; }
-  .nn-mini { display: none; }
-}
-
+/* ── 💬 오늘의 나눔 게시판 창 ───────────── */
 .nanum-modal { width: 600px; max-height: 90dvh; overflow: hidden; }
 .nanum-modal .login-modal-header { flex-shrink: 0; gap: 8px; }
 .nanum-modal .login-modal-header h3 { flex: 1; }
@@ -1867,14 +1820,23 @@ html, body {
   /* 입력 중에는 목록을 줄이고 쓰기 칸을 살림 */
   body.typing .nn-mood-card { display: none; }
 }
-/* 아주 좁은 화면(휴대폰 세로): 헤더에 💬 나눔이 더해져 넘치지 않게 — 버전은 아이콘만, 나눔 수는 배지로 */
+
+/* ── 본문 탭 줄: ✏️ 메모 · 💬 나눔 · 🔖 책갈피 탭 + 🔎 더깊게 ───────────── */
+.more-wrap { display: inline-flex; align-items: center; gap: 2px; }
+.more-wrap[style*="none"] { display: none; }
+.deep-wrap { position: relative; display: inline-block; }
+.side-tab { display: inline-flex; align-items: center; gap: 4px; }
+.side-tab .tab-badge:not(:empty) { margin-left: 1px; }
+/* 좁은 화면: 탭은 아이콘(+수)만 */
+@media (max-width: 600px) {
+  .side-label { display: none; }
+  .side-tab { padding-left: 7px; padding-right: 7px; }
+}
+@media (max-width: 420px) {
+  .pill-ico { display: none; }
+}
+.meta-short { display: none; }
 @media (max-width: 480px) {
-  .version-btn.active .version-text { display: none; }
-  .version-btn, .version-btn:not(.active) { padding: 5px 9px; }
-  .nn-open { position: relative; width: 32px; padding: 0; justify-content: center; }
-  .nn-count:not(:empty) {
-    position: absolute; top: -5px; right: -6px;
-    min-width: 16px; height: 16px; padding: 0 4px;
-    font-size: .6rem; line-height: 16px;
-  }
+  .meta-long { display: none; }
+  .meta-short { display: inline; }
 }

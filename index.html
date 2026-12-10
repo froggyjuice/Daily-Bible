@@ -49,13 +49,6 @@
       <button class="theme-btn" id="theme-btn-winter" onclick="pickTheme('winter')" title="겨울">☃️</button>
     </div>
 
-    <!-- 💬 오늘의 나눔 (헤더 오른쪽 · 누르면 나눔 게시판) -->
-    <button class="nn-open" id="nanum-open" onclick="openNanum()" aria-label="오늘의 나눔 열기">
-      <span class="nn-open-icon">💬</span>
-      <span class="nn-mini">나눔</span>
-      <span class="nn-count" id="nanum-count"></span>
-    </button>
-
     <!-- 🗺️ 천로역정 순례길 (헤더 오른쪽 · 누르면 순례길 창) -->
     <button class="jr-open" id="jr-open" onclick="openPilgrim()" aria-label="천로역정 순례길 열기">
       <span class="jr-avatar" id="jr-avatar">🧑</span>
@@ -76,6 +69,8 @@
           <div class="sidebar-header-right">
             <button class="view-btn" id="btn-refresh" onclick="refreshData()" title="빠진 날짜 스크랩" aria-label="빠진 날짜 스크랩">🔄️</button>
             <button class="view-btn" id="btn-today" onclick="goToToday()" title="오늘로 가기">오늘</button>
+            <!-- 설치한 앱으로 열었으면 숨김 (initInstall) -->
+            <button class="view-btn" id="btn-install" onclick="installApp()" title="앱으로 설치하기" aria-label="앱으로 설치하기" style="display:none">📲</button>
             <div class="view-toggle-group" role="group" aria-label="보기 방식">
               <button class="view-btn active" id="view-btn-list"     onclick="switchView('list')"     title="목록">☰</button>
               <button class="view-btn"        id="view-btn-calendar" onclick="switchView('calendar')" title="캘린더">▦</button>
@@ -106,24 +101,22 @@
         <div class="tab-meta" id="content-meta">날짜를 선택하세요</div>
         <div class="tabs">
           <!-- 좁은 화면: 책을 넘기듯 본문 ↔ 해설 쪽 이동 -->
-          <button class="tab-btn page-pill active" id="pill-haeseol" onclick="goPage('haeseol')">📝 해설</button>
-          <button class="tab-btn page-pill"        id="pill-bonmun"  onclick="goPage('bonmun')">📖 본문</button>
-          <!-- 본문 바로가기 모음 (날짜 선택 시 표시) -->
+          <button class="tab-btn page-pill active" id="pill-haeseol" onclick="goPage('haeseol')"><span class="pill-ico">📝 </span>해설</button>
+          <button class="tab-btn page-pill"        id="pill-bonmun"  onclick="goPage('bonmun')"><span class="pill-ico">📖 </span>본문</button>
+          <!-- 메모 · 나눔 · 책갈피는 탭으로, 나머지 바로가기는 🔎 더깊게 (날짜 선택 시 표시) -->
           <div class="more-wrap" id="more-wrap" style="display:none">
-            <button class="tab-btn more-btn" id="btn-more" onclick="toggleMore()" aria-haspopup="menu" aria-expanded="false">⋯ 더보기</button>
-            <div class="more-menu" id="more-menu" role="menu">
-              <button class="menu-item" id="dock-btn-memo" onclick="toggleDock('memo'); closeMore()" role="menuitem">✏️ 메모</button>
-              <button class="menu-item" id="menu-btn-nanum" onclick="openNanum(); closeMore()" role="menuitem">💬 나눔<span class="tab-badge" id="comment-badge"></span></button>
-              <button class="menu-item" id="dock-btn-bookmarks" onclick="toggleDock('bookmarks'); closeMore()" role="menuitem">🔖 책갈피<span class="tab-badge" id="bookmark-badge"></span></button>
-              <div class="menu-sep" role="separator"></div>
-              <button class="menu-item" id="btn-audio" onclick="toggleAudio(); closeMore()" role="menuitem" style="display:none">🎧 듣기 <small>공식 오디오</small></button>
-              <button class="menu-item" id="btn-hymn" onclick="playHymn(); closeMore()" role="menuitem" style="display:none">🎵 찬송</button>
-              <button class="menu-item" onclick="searchPassage('youtube'); closeMore()" role="menuitem">▶ 유튜브</button>
-              <button class="menu-item" onclick="searchPassage('web'); closeMore()" role="menuitem">🔍 검색</button>
-              <button class="menu-item" onclick="sharePassage(); closeMore()" role="menuitem">🤝 같이 읽어요</button>
-              <button class="menu-item" id="btn-godpeople" onclick="openGodpeople(); closeMore()" role="menuitem" style="display:none">📱 갓피플성경</button>
-              <!-- 설치한 앱으로 열었으면 숨김 (initInstall) -->
-              <button class="menu-item" id="btn-install" onclick="installApp(); closeMore()" role="menuitem" style="display:none">📲 앱으로 설치하기</button>
+            <button class="tab-btn side-tab" id="dock-btn-memo" onclick="toggleDock('memo')" title="내 메모"><span class="side-ico">✏️</span><span class="side-label">메모</span></button>
+            <button class="tab-btn side-tab" id="menu-btn-nanum" onclick="openNanum()" title="오늘의 나눔"><span class="side-ico">💬</span><span class="side-label">나눔</span><span class="tab-badge" id="comment-badge"></span></button>
+            <button class="tab-btn side-tab" id="dock-btn-bookmarks" onclick="toggleDock('bookmarks')" title="책갈피 모아보기"><span class="side-ico">🔖</span><span class="side-label">책갈피</span><span class="tab-badge" id="bookmark-badge"></span></button>
+            <div class="deep-wrap">
+              <button class="tab-btn more-btn" id="btn-more" onclick="toggleMore()" aria-haspopup="menu" aria-expanded="false">🔎 더깊게</button>
+              <div class="more-menu" id="more-menu" role="menu">
+                <button class="menu-item" id="btn-audio" onclick="openAudio(); closeMore()" role="menuitem" style="display:none">🎧 듣기 <small>공식 사이트</small></button>
+                <button class="menu-item" id="btn-hymn" onclick="playHymn(); closeMore()" role="menuitem" style="display:none">🎵 찬송</button>
+                <button class="menu-item" onclick="searchPassage('sermon'); closeMore()" role="menuitem">▶ 설교검색 <small>유튜브</small></button>
+                <button class="menu-item" onclick="searchPassage('google'); closeMore()" role="menuitem">🔍 구글검색</button>
+                <button class="menu-item" onclick="sharePassage(); closeMore()" role="menuitem">🤝 공유</button>
+              </div>
             </div>
           </div>
         </div>
@@ -135,12 +128,6 @@
         <span class="install-banner-text">📲 홈 화면에 설치하면 앱처럼 바로 열려요</span>
         <button class="chip" onclick="installApp()">설치하기</button>
         <button class="install-close" onclick="dismissInstallBanner()" aria-label="안내 닫기">✕</button>
-      </div>
-
-      <!-- 공식 오디오 (🎧 듣기로 열고 닫음) -->
-      <div class="audio-bar" id="audio-bar" style="display:none">
-        <audio id="qt-audio" controls preload="none"></audio>
-        <div class="audio-speaker" id="audio-speaker"></div>
       </div>
 
       <!-- 책 펼침면: 왼쪽 쪽 = 해설, 오른쪽 쪽 = 본문 (좁은 화면에서는 옆으로 넘김) -->

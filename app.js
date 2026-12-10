@@ -57,7 +57,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '')) pendingDate = params.get('date');
   if (params.has('date') || params.has('v')) history.replaceState(null, '', location.pathname);
 
-  if (isMobile()) document.getElementById('btn-godpeople').style.display = '';
   migrateHighlights();
   initInstall();
   document.getElementById('book').addEventListener('scroll', syncPagePills, { passive: true });
@@ -348,7 +347,10 @@ async function selectDate(dateStr) {
   clearPanels();
   clearVerseSelection();
   resetPages();
-  document.getElementById('content-meta').textContent = formatDateKo(dateStr);
+  // 좁은 화면에서는 탭이 많아 짧은 날짜(12/11)로
+  const [, mm, dd] = dateStr.split('-').map(Number);
+  document.getElementById('content-meta').innerHTML =
+    `<span class="meta-long">${formatDateKo(dateStr)}</span><span class="meta-short">${mm}/${dd}</span>`;
   loadMemo(dateStr);
   loadComments(dateStr);
 
@@ -1132,7 +1134,7 @@ function closeMore() {
 
 // 메뉴 바깥을 누르거나 Esc 를 누르면 닫힘
 document.addEventListener('click', e => {
-  if (!e.target.closest('#more-wrap')) closeMore();
+  if (!e.target.closest('.deep-wrap')) closeMore();
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
@@ -1146,40 +1148,26 @@ document.addEventListener('keydown', e => {
 // ═══════════════════════════════════════════
 //  공식 오디오 (성서유니온 mp3 — 본문낭독 + 오디오해설, 매일성경/순 공통)
 // ═══════════════════════════════════════════
-let audioOpen = false;
 let currentMedia = { url: null, speaker: null };
 
+// 성서유니온 음원 서버는 공식 사이트 밖에서의 재생을 막아서(403), 🎧 듣기는 공식 '오늘의 말씀' 페이지를 연다
+const OFFICIAL_TODAY = 'https://sum.su.or.kr:8888/bible/today';
+
 function setAudio(url, speaker) {
-  const audio = document.getElementById('qt-audio');
-  if (currentMedia.url !== url) {
-    audio.pause();
-    if (url) audio.src = url; else audio.removeAttribute('src');
-  }
   currentMedia = { url, speaker };
-  document.getElementById('audio-speaker').textContent = (speaker || '')
-    .split('|').map(p => p.replace(':', ' ')).filter(Boolean).join(' · ');
-  renderAudio();
+  document.getElementById('btn-audio').style.display = url ? '' : 'none';
 }
 
-function renderAudio() {
-  const has = !!currentMedia.url;
-  const btn = document.getElementById('btn-audio');
-  btn.style.display = has ? '' : 'none';
-  btn.classList.toggle('active', has && audioOpen);
-  document.getElementById('audio-bar').style.display = has && audioOpen ? '' : 'none';
-}
-
-function toggleAudio() {
-  const audio = document.getElementById('qt-audio');
-  audioOpen = !audioOpen;
-  renderAudio();
-  if (audioOpen) audio.play().catch(() => {});
-  else audio.pause();
+function openAudio() {
+  if (currentDate && currentDate !== todayKST()) {
+    showToast('공식 사이트에서는 오늘 말씀 음원이 재생돼요', 'info', 3000);
+  }
+  window.open(OFFICIAL_TODAY, '_blank', 'noopener');
 }
 
 
 // ═══════════════════════════════════════════
-//  본문 바로가기: 유튜브/웹 검색 · 같이 읽어요(공유) · 갓피플성경
+//  🔎 더깊게: 듣기 · 찬송 · 설교검색 · 구글검색 · 공유
 // ═══════════════════════════════════════════
 function passageRef() {
   const b = currentBookInfo;
@@ -1191,7 +1179,6 @@ function passageRef() {
 // 성서유니온이 고른 오늘의 찬송(새찬송가) — 음원 제공처가 없어 유튜브 검색으로 연결 (모바일은 유튜브 앱)
 function playHymn() {
   if (!currentHymn) return;
-  document.getElementById('qt-audio').pause();
   const q = `새찬송가 ${currentHymn}장`;
   window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank', 'noopener');
 }
@@ -1202,8 +1189,8 @@ function searchPassage(kind) {
   const verses = crossesChapter()
     ? `${b.chapter}장 ${b.verseStart}절-${b.chapterEnd}장 ${b.verseEnd}절`
     : `${b.chapter}장 ${b.verseStart}-${b.verseEnd}절`;
-  const url = kind === 'youtube'
-    ? `https://www.youtube.com/results?search_query=${encodeURIComponent(`매일성경 ${b.book} ${verses}`)}`
+  const url = kind === 'sermon'
+    ? `https://www.youtube.com/results?search_query=${encodeURIComponent(`${b.book} ${verses} 설교`)}`
     : `https://www.google.com/search?q=${encodeURIComponent(`${b.book} ${verses} 묵상`)}`;
   window.open(url, '_blank', 'noopener');
 }
@@ -1252,31 +1239,6 @@ async function sharePassage() {
   showToast('🔗 본문과 링크를 복사했어요 — 붙여넣어 보내세요', 'success');
   pilgrimEarn('share');
 }
-
-// 갓피플성경은 특정 본문으로 바로 가는 공개 링크가 없어서, 본문 위치를 복사한 뒤 앱을 연다
-async function openGodpeople() {
-  const ref = passageRef();
-  if (ref) {
-    await writeClipboard(ref);
-    showToast(`📋 "${ref}" 복사됨 — 앱에서 찾아보세요`, 'info', 3000);
-  }
-  const ua = navigator.userAgent;
-  setTimeout(() => {
-    if (/Android/i.test(ua)) {
-      const store = 'https://play.google.com/store/apps/details?id=com.godpeople.GPBIBLE';
-      location.href = 'intent://#Intent;package=com.godpeople.GPBIBLE;action=android.intent.action.MAIN;' +
-        `category=android.intent.category.LAUNCHER;S.browser_fallback_url=${encodeURIComponent(store)};end`;
-    } else {
-      location.href = 'https://apps.apple.com/kr/app/id511852665';
-    }
-  }, 600);
-}
-
-function isMobile() {
-  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
 
 // ═══════════════════════════════════════════
 //  앱 설치 (PWA) — 안드로이드/PC 크롬·엣지는 설치 창을 바로 띄우고,
