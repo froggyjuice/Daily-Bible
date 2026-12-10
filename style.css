@@ -1686,3 +1686,195 @@ html, body {
   .pilgrim-body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
   .pg-item-grid { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ── 💬 오늘의 나눔 (헤더 버튼 + 게시판 창) ───────────── */
+.nn-open {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 6px;
+  height: 36px;
+  padding: 0 12px 0 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-family: inherit; color: var(--text);
+  cursor: pointer;
+  transition: border-color .15s;
+}
+.nn-open:hover { border-color: var(--gold-dim); }
+.nn-open + .jr-open { margin-left: 0; }
+.nn-open-icon { font-size: 1rem; line-height: 1; }
+.nn-mini { font-size: .8rem; font-weight: 600; color: var(--gold-light); white-space: nowrap; }
+.nn-count:not(:empty) {
+  min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 9px;
+  background: var(--gold); color: var(--on-accent);
+  font: 700 .66rem/18px 'Inter', sans-serif; text-align: center;
+}
+@media (max-width: 768px) {
+  .nn-open { height: 32px; gap: 3px; padding: 0 7px; }
+  .nn-mini { display: none; }
+}
+
+.nanum-modal { width: 600px; max-height: 90dvh; overflow: hidden; }
+.nanum-modal .login-modal-header { flex-shrink: 0; gap: 8px; }
+.nanum-modal .login-modal-header h3 { flex: 1; }
+.nanum-modal .login-modal-header h3 small { font-size: .74rem; font-weight: 400; color: var(--text-3); margin-left: 6px; }
+.nn-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px 10px; }
+
+/* 그날 말씀에 남기는 마음 */
+.nn-mood-card {
+  padding: 12px 14px;
+  background: var(--page);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 14px;
+}
+.nn-mood-title { font-size: .84rem; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
+.nn-mood-title small { font-weight: 400; color: var(--text-3); margin-left: 4px; }
+.nn-mood-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.nn-mood {
+  flex: 1 1 0; min-width: 44px;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 0 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform .12s, border-color .15s, background .15s;
+}
+.nn-mood:hover { border-color: var(--gold-dim); }
+.nn-mood:active { transform: scale(.92); }
+.nn-mood.on { background: var(--gold-glow); border-color: var(--gold); }
+.nn-mood-emoji { font-size: 1.35rem; line-height: 1.2; }
+.nn-mood-n { font: 600 .68rem/1 'Inter', sans-serif; color: var(--text-3); min-height: .7rem; }
+.nn-mood.on .nn-mood-n { color: var(--gold-light); }
+
+.nn-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.nn-summary { font-size: .76rem; color: var(--text-3); }
+.nn-sort { margin-left: auto; display: flex; gap: 6px; }
+.nn-sort .chip.active { color: var(--gold-light); border-color: var(--gold); background: var(--gold-glow); }
+
+/* 글 목록 */
+.nn-list, .nn-replies { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.nn-empty { text-align: center; padding: 22px 6px; line-height: 1.7; }
+.nn-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.nn-item.mine { border-color: var(--gold-dim); }
+.nn-item.deleted > .nn-body { color: var(--text-3); font-style: italic; }
+.nn-replies { margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--border); gap: 8px; }
+.nn-item.reply { background: var(--surface-2); border-radius: 12px; padding: 8px 10px; }
+.nn-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; min-width: 0; }
+.nn-rank { font-size: .95rem; }
+.nn-face {
+  width: 24px; height: 24px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--gold-glow); font-size: .85rem;
+}
+.nn-nick { font-size: .83rem; font-weight: 600; color: var(--gold-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nn-me {
+  font-size: .62rem; font-weight: 700; padding: 1px 6px; border-radius: 8px;
+  background: var(--gold); color: var(--on-accent);
+}
+.nn-time { font-size: .68rem; color: var(--text-3); white-space: nowrap; }
+.nn-body { font-size: .9rem; line-height: 1.75; white-space: pre-wrap; word-break: break-word; user-select: text; }
+.nn-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.nn-react {
+  height: 26px; padding: 0 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  font-size: .78rem; font-family: 'Inter', 'Noto Sans KR', sans-serif; color: var(--text-2);
+  cursor: pointer;
+  transition: transform .12s, border-color .15s;
+}
+.nn-react:active { transform: scale(.9); }
+.nn-react.on { background: var(--gold-glow); border-color: var(--gold); color: var(--gold-light); font-weight: 600; }
+.nn-react-add { color: var(--text-3); }
+.nn-acts { margin-left: auto; display: flex; gap: 2px; }
+.nn-act {
+  background: none; border: none;
+  padding: 4px 6px;
+  font-size: .74rem; font-family: 'Noto Sans KR', sans-serif; color: var(--text-3);
+  cursor: pointer; border-radius: 6px;
+}
+.nn-act:hover { color: var(--gold-light); background: var(--surface-2); }
+.nn-del:hover { color: var(--red); }
+/* 카톡처럼 떠오르는 반응 고르기 */
+.nn-picker {
+  display: inline-flex; gap: 2px;
+  margin-top: 6px; padding: 4px 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16);
+  animation: nnPop .16s ease-out;
+}
+.nn-pick {
+  width: 36px; height: 36px;
+  background: none; border: none; border-radius: 50%;
+  font-size: 1.3rem; cursor: pointer;
+  transition: transform .12s;
+}
+.nn-pick:hover { transform: scale(1.22); }
+.nn-pick.on { background: var(--gold-glow); }
+@keyframes nnPop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.nn-edit { margin-top: 2px; }
+.nn-edit-row { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
+.nn-edit-row .login-btn { flex: none; padding: 6px 18px; }
+
+/* 쓰기 (창 아래 고정) */
+.nn-form {
+  flex-shrink: 0;
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.nn-form .nanum-input { padding: 8px 11px; font-size: .88rem; }
+.nn-form textarea.nanum-input { resize: none; max-height: 30dvh; }
+.nn-form-row { display: flex; gap: 7px; align-items: center; }
+.nn-form-row .nanum-input { flex: 1; min-width: 0; }
+.nn-form-foot .login-btn { flex: none; margin-left: auto; padding: 8px 20px; }
+.nn-form-hint { font-size: .68rem; color: var(--text-3); line-height: 1.4; }
+.nn-replying {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: .78rem; color: var(--gold-light);
+  padding: 4px 8px 4px 10px;
+  background: var(--gold-glow);
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 768px) {
+  .nanum-modal {
+    top: auto; bottom: var(--kb, 0px); left: 0;
+    width: 100%; max-width: 100%;
+    max-height: calc(94dvh - var(--kb, 0px));
+    height: calc(94dvh - var(--kb, 0px));
+    border-radius: var(--radius) var(--radius) 0 0;
+    transform: translateY(20px);
+  }
+  .nanum-modal.active { transform: translateY(0); }
+  .nn-scroll { padding: 12px 12px 8px; }
+  .nn-form { padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
+  .nn-form-hint { display: none; }
+  .nn-mood-row { gap: 4px; }
+  .nn-mood { min-width: 0; }
+  /* 입력 중에는 목록을 줄이고 쓰기 칸을 살림 */
+  body.typing .nn-mood-card { display: none; }
+}
+/* 아주 좁은 화면(휴대폰 세로): 헤더에 💬 나눔이 더해져 넘치지 않게 — 버전은 아이콘만, 나눔 수는 배지로 */
+@media (max-width: 480px) {
+  .version-btn.active .version-text { display: none; }
+  .version-btn, .version-btn:not(.active) { padding: 5px 9px; }
+  .nn-open { position: relative; width: 32px; padding: 0; justify-content: center; }
+  .nn-count:not(:empty) {
+    position: absolute; top: -5px; right: -6px;
+    min-width: 16px; height: 16px; padding: 0 4px;
+    font-size: .6rem; line-height: 16px;
+  }
+}

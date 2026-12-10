@@ -45,3 +45,5 @@ create index if not exists qt_comments_date on public.qt_comments (qt_date, crea
 
 alter table public.qt_comments enable row level security;
 revoke all on public.qt_comments from anon, authenticated;
+
+-- 이후 변경: migrations/003_media.sql (오디오), migrations/004_nanum_board.sql (대댓글·비밀번호·이모지 반응) 도 순서대로 실행

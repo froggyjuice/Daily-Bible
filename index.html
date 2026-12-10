@@ -49,6 +49,13 @@
       <button class="theme-btn" id="theme-btn-winter" onclick="pickTheme('winter')" title="겨울">☃️</button>
     </div>
 
+    <!-- 💬 오늘의 나눔 (헤더 오른쪽 · 누르면 나눔 게시판) -->
+    <button class="nn-open" id="nanum-open" onclick="openNanum()" aria-label="오늘의 나눔 열기">
+      <span class="nn-open-icon">💬</span>
+      <span class="nn-mini">나눔</span>
+      <span class="nn-count" id="nanum-count"></span>
+    </button>
+
     <!-- 🗺️ 천로역정 순례길 (헤더 오른쪽 · 누르면 순례길 창) -->
     <button class="jr-open" id="jr-open" onclick="openPilgrim()" aria-label="천로역정 순례길 열기">
       <span class="jr-avatar" id="jr-avatar">🧑</span>
@@ -106,7 +113,7 @@
             <button class="tab-btn more-btn" id="btn-more" onclick="toggleMore()" aria-haspopup="menu" aria-expanded="false">⋯ 더보기</button>
             <div class="more-menu" id="more-menu" role="menu">
               <button class="menu-item" id="dock-btn-memo" onclick="toggleDock('memo'); closeMore()" role="menuitem">✏️ 메모</button>
-              <button class="menu-item" id="dock-btn-nanum" onclick="toggleDock('nanum'); closeMore()" role="menuitem">💬 나눔<span class="tab-badge" id="comment-badge"></span></button>
+              <button class="menu-item" id="menu-btn-nanum" onclick="openNanum(); closeMore()" role="menuitem">💬 나눔<span class="tab-badge" id="comment-badge"></span></button>
               <button class="menu-item" id="dock-btn-bookmarks" onclick="toggleDock('bookmarks'); closeMore()" role="menuitem">🔖 책갈피<span class="tab-badge" id="bookmark-badge"></span></button>
               <div class="menu-sep" role="separator"></div>
               <button class="menu-item" id="btn-audio" onclick="toggleAudio(); closeMore()" role="menuitem" style="display:none">🎧 듣기 <small>공식 오디오</small></button>
@@ -172,7 +179,7 @@
         </section>
       </div>
 
-      <!-- 메모 / 나눔 / 책갈피 칸 (⋯ 더보기에서 열고, ✕ 나 같은 메뉴를 다시 누르면 닫힘) -->
+      <!-- 메모 / 책갈피 칸 (⋯ 더보기에서 열고, ✕ 나 같은 메뉴를 다시 누르면 닫힘) -->
       <div class="dock" id="dock">
         <div class="dock-drawer">
           <button class="modal-close dock-close" onclick="toggleDock(null)" aria-label="닫기">✕</button>
@@ -183,16 +190,6 @@
             <div class="nanum-hint" id="memo-status"></div>
           </section>
 
-          <section class="nanum-section dock-section" id="dock-nanum">
-            <h3 class="nanum-title">💬 나눔 <small id="comment-count"></small></h3>
-            <ul class="comment-list" id="comment-list"></ul>
-            <form class="comment-form" id="comment-form" onsubmit="submitComment(event)">
-              <input class="nanum-input" id="comment-nick" maxlength="20" placeholder="닉네임" required>
-              <textarea class="nanum-input" id="comment-body" maxlength="500" rows="3" placeholder="함께 나누고 싶은 이야기를 남겨주세요" required></textarea>
-              <button type="submit" class="login-btn primary" id="comment-submit">등록</button>
-            </form>
-          </section>
-
           <section class="nanum-section dock-section" id="dock-bookmarks">
             <h3 class="nanum-title">🔖 책갈피 모아보기 <small id="bookmark-count"></small> <small>이 브라우저에만 저장돼요</small></h3>
             <ul class="bm-list" id="bookmark-list"></ul>
@@ -200,6 +197,46 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- 💬 오늘의 나눔 — 그날 말씀 나눔 게시판 (답글 · 이모지 반응) -->
+  <div class="login-modal-backdrop" id="nanum-backdrop" style="display:none" onclick="closeNanum()"></div>
+  <div class="login-modal nanum-modal" id="nanum-modal" style="display:none" role="dialog" aria-label="오늘의 나눔">
+    <div class="login-modal-header">
+      <h3>💬 오늘의 나눔 <small id="nanum-date"></small></h3>
+      <button class="modal-close" onclick="closeNanum()" aria-label="닫기">✕</button>
+    </div>
+    <div class="nn-scroll">
+      <div class="nn-mood-card">
+        <div class="nn-mood-title">오늘 말씀, 마음이 어땠나요? <small id="nanum-mood-total"></small></div>
+        <div class="nn-mood-row" id="nanum-mood-btns"></div>
+      </div>
+      <div class="nn-toolbar">
+        <span class="nn-summary" id="nanum-summary"></span>
+        <span class="nn-sort" role="group" aria-label="정렬">
+          <button class="chip" id="nanum-sort-new" onclick="setNanumSort('new')">🕊️ 최신순</button>
+          <button class="chip" id="nanum-sort-top" onclick="setNanumSort('top')">🔥 공감순</button>
+        </span>
+      </div>
+      <ul class="nn-list" id="comment-list"></ul>
+    </div>
+    <form class="nn-form" id="comment-form" onsubmit="submitComment(event)">
+      <div class="nn-replying" id="nanum-replying" style="display:none">
+        <span>↪ <span id="nanum-replying-to"></span></span>
+        <button type="button" class="nn-act" onclick="cancelReply()" aria-label="답글 취소">✕</button>
+      </div>
+      <div class="nn-form-row">
+        <input class="nanum-input" id="comment-nick" maxlength="20" placeholder="닉네임" autocomplete="nickname" required>
+        <input class="nanum-input" id="comment-pw" type="password" maxlength="32" placeholder="비밀번호 (선택)" autocomplete="new-password"
+               title="정해 두면 다른 기기에서도 이 글을 고치거나 지울 수 있어요">
+      </div>
+      <textarea class="nanum-input" id="comment-body" maxlength="1000" rows="2" placeholder="오늘 말씀에서 받은 은혜를 함께 나눠요" required></textarea>
+      <div class="nn-form-row nn-form-foot">
+        <button type="button" class="chip" onclick="nanumFromMemo()">✏️ 내 메모 가져오기</button>
+        <span class="nn-form-hint">비밀번호를 정하면 다른 기기에서도 수정·삭제할 수 있어요</span>
+        <button type="submit" class="login-btn primary" id="comment-submit">올리기</button>
+      </div>
+    </form>
   </div>
 
   <!-- 🗺️ 천로역정 순례길 — 지도 / 이야기 / 관문 -->
@@ -300,6 +337,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="./app.js"></script>
+  <script src="./nanum.js"></script>
   <script src="./pilgrim-story.js"></script>
   <script src="./pilgrim.js"></script>
 </body>

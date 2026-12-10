@@ -206,9 +206,13 @@ function switchView(view, save = true) {
 // ═══════════════════════════════════════════
 //  데이터 로드
 // ═══════════════════════════════════════════
+// 목록을 마지막으로 받아 온 KST 날짜 — 앱을 켜 둔 채 자정을 넘기면 다시 받아 오늘로 이동 (ensureFreshDay)
+let entriesDay = null;
+
 async function loadEntries() {
   try {
-    const { dates: entries } = await apiFetch(`/api/entries?track=${currentVersion}`);
+    const { dates: entries } = await apiFetch(`/api/entries?track=${currentVersion}`, { cache: 'no-store' });
+    entriesDay = todayKST();
 
     entrySet.clear();
     entries.forEach(d => entrySet.add(d));
@@ -233,11 +237,71 @@ async function loadEntries() {
       if (nextEl) nextEl.textContent = `최종 업데이트: ${entries[0]}`;
     }
 
+    // 오늘자가 아직 없으면(자정 직후 · 원본 사이트 공개 전) 잠시 뒤 다시 확인해서 올라오면 바로 오늘로
+    scheduleTodayCheck(entries[0] !== todayKST());
+
   } catch (e) {
     showToast('데이터 로드 실패: ' + e.message, 'error');
     console.error(e);
   }
 }
+
+
+// ── 오늘 말씀 확인 강화 ──
+// 서버(/api/entries)는 오늘자가 없으면 그 자리에서 스크랩을 시도하지만, 원본 사이트가 아직 안 올렸거나
+// 다른 방문자가 막 시도한 직후(45초 제한)면 어제까지만 내려온다 → 몇 번 더 물어보고, 올라오면 오늘로 이동
+const TODAY_RETRY_MS = [8000, 30000, 90000, 300000, 600000];
+let todayRetry = 0;
+let todayRetryTimer = null;
+
+function scheduleTodayCheck(missing) {
+  clearTimeout(todayRetryTimer);
+  if (!missing) { todayRetry = 0; return; }
+  if (todayRetry >= TODAY_RETRY_MS.length) return;
+  todayRetryTimer = setTimeout(checkToday, TODAY_RETRY_MS[todayRetry++]);
+}
+
+async function checkToday() {
+  const today = todayKST();
+  if (entrySet.has(today)) return;
+  try {
+    const { dates } = await apiFetch(`/api/entries?track=${currentVersion}`, { cache: 'no-store' });
+    if (!dates.includes(today)) { scheduleTodayCheck(true); return; }
+    const wasLatest = !currentDate || currentDate === [...entrySet].sort().pop();
+    entrySet.clear();
+    dates.forEach(d => entrySet.add(d));
+    renderSidebar(dates);
+    document.getElementById(`item-${currentDate}`)?.classList.add('active');
+    todayRetry = 0;
+    // 지난 날짜를 일부러 보고 있던 게 아니면 오늘로
+    if (wasLatest) {
+      await selectDate(today);
+      showToast('📖 오늘 말씀이 올라왔어요', 'success', 2500);
+    }
+  } catch {
+    scheduleTodayCheck(true);
+  }
+}
+
+// 앱(탭)을 켜 둔 채 날짜가 바뀌었으면 목록을 다시 받아 오늘로 — 휴대폰에서 어제 화면이 그대로 뜨던 문제
+let freshBusy = false;
+async function ensureFreshDay() {
+  if (freshBusy || !entriesDay || todayKST() === entriesDay) return;
+  freshBusy = true;
+  try {
+    todayRetry = 0;
+    currentDate = null;
+    await loadEntries();
+  } finally {
+    freshBusy = false;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') ensureFreshDay();
+});
+window.addEventListener('focus', ensureFreshDay);
+window.addEventListener('pageshow', e => { if (e.persisted) ensureFreshDay(); });   // 뒤로가기 캐시에서 되살아난 경우
+setInterval(() => { if (document.visibilityState === 'visible') ensureFreshDay(); }, 60 * 1000);   // 켜 둔 채 자정을 넘길 때
 
 
 // ═══════════════════════════════════════════
@@ -628,15 +692,15 @@ function resetPages() {
 
 
 // ═══════════════════════════════════════════
-//  메모 / 나눔 / 책갈피 칸 — ⋯ 더보기에서 열고, 같은 항목을 다시 누르거나 ✕ 로 닫음
+//  메모 / 책갈피 칸 — ⋯ 더보기에서 열고, 같은 항목을 다시 누르거나 ✕ 로 닫음
 // ═══════════════════════════════════════════
-let dockOpen = null;  // null | 'memo' | 'nanum' | 'bookmarks'
+let dockOpen = null;  // null | 'memo' | 'bookmarks'   (💬 나눔은 nanum.js 의 창)
 
 function toggleDock(which) {
   dockOpen = dockOpen === which ? null : which;
   const dock = document.getElementById('dock');
   dock.classList.toggle('open', !!dockOpen);
-  ['memo', 'nanum', 'bookmarks'].forEach(k => {
+  ['memo', 'bookmarks'].forEach(k => {
     document.getElementById(`dock-btn-${k}`).classList.toggle('active', dockOpen === k);
     document.getElementById(`dock-${k}`).style.display = dockOpen === k ? '' : 'none';
   });
@@ -649,6 +713,8 @@ function toggleDock(which) {
 // - 칸 안에 입력 중이면 body.typing → 좁은 화면에서는 순례길 띠·배너를 숨기고 책보다 칸을 먼저 보여줌
 // - 아이폰 Safari 는 키보드가 떠도 화면 높이가 그대로라, 보이는 높이(visualViewport)만큼 레이아웃을 줄임(--kb)
 //   (안드로이드 크롬은 viewport 의 interactive-widget=resizes-content 로 레이아웃이 저절로 줄어듦)
+const TYPING_FIELDS = '.dock textarea, .dock input, .nanum-modal textarea, .nanum-modal input';
+
 function syncKeyboard() {
   const vv = window.visualViewport;
   if (!vv) return;
@@ -657,17 +723,17 @@ function syncKeyboard() {
   document.documentElement.style.setProperty('--kb', open ? `${kb}px` : '0px');
   if (open && window.scrollY) window.scrollTo(0, 0);   // Safari 가 화면을 밀어 올린 것을 되돌림
   const el = document.activeElement;
-  if (document.body.classList.contains('typing') && el?.closest('.dock')) el.scrollIntoView({ block: 'nearest' });
+  if (document.body.classList.contains('typing') && el?.closest('.dock, .nanum-modal')) el.scrollIntoView({ block: 'nearest' });
 }
 
 document.addEventListener('focusin', e => {
-  if (!e.target.closest('.dock textarea, .dock input')) return;
+  if (!e.target.closest(TYPING_FIELDS)) return;
   document.body.classList.add('typing');
   setTimeout(syncKeyboard, 50);
   setTimeout(syncKeyboard, 400);   // 키보드가 다 올라온 뒤 한 번 더
 });
 document.addEventListener('focusout', e => {
-  if (e.relatedTarget?.closest?.('.dock textarea, .dock input')) return;
+  if (e.relatedTarget?.closest?.(TYPING_FIELDS)) return;
   document.body.classList.remove('typing');
   document.documentElement.style.setProperty('--kb', '0px');
 });
@@ -740,10 +806,8 @@ async function refreshData() {
       const days = new Set(result.scraped.map(k => k.split(':')[0]));
       showToast(`✅ ${days.size}일치 새로 스크랩됨`, 'success');
     }
-    const keep = currentDate;
     currentDate = null;
-    await loadEntries();
-    if (keep && entrySet.has(keep)) await selectDate(keep);
+    await loadEntries();   // 최신(= 오늘)으로 이동
   } catch (e) {
     showToast('새로고침 실패: ' + e.message, 'error');
   } finally {
@@ -1048,115 +1112,7 @@ function onMemoInput() {
 }
 
 
-// ═══════════════════════════════════════════
-//  댓글 — 날짜별, 닉네임만으로 작성, 이 브라우저에서 쓴 댓글만 삭제 가능
-// ═══════════════════════════════════════════
-function commentToken() {
-  try {
-    let t = localStorage.getItem('commentToken');
-    if (!t) {
-      const bytes = crypto.getRandomValues(new Uint8Array(24));
-      t = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      localStorage.setItem('commentToken', t);
-    }
-    return t;
-  } catch { return ''; }
-}
-
-async function loadComments(dateStr) {
-  const list = document.getElementById('comment-list');
-  list.innerHTML = '<li class="comment-empty">불러오는 중…</li>';
-  try { document.getElementById('comment-nick').value = localStorage.getItem('commentNick') || ''; } catch {}
-  try {
-    const { comments } = await apiFetch(`/api/comments?date=${dateStr}`, { headers: { 'X-Comment-Token': commentToken() } });
-    if (currentDate !== dateStr) return;
-    renderComments(comments);
-  } catch (e) {
-    list.innerHTML = '<li class="comment-empty">댓글을 불러오지 못했습니다</li>';
-    setCommentCount(0);
-  }
-}
-
-function setCommentCount(n) {
-  document.getElementById('comment-count').textContent = n ? `${n}개` : '';
-  document.getElementById('comment-badge').textContent = n ? n : '';
-}
-
-function renderComments(comments) {
-  const list = document.getElementById('comment-list');
-  setCommentCount(comments.length);
-  list.innerHTML = '';
-  if (!comments.length) {
-    list.innerHTML = '<li class="comment-empty">첫 나눔을 남겨주세요 🙂</li>';
-    return;
-  }
-  for (const c of comments) list.appendChild(commentItem(c));
-}
-
-function commentItem(c) {
-  const li = document.createElement('li');
-  li.className = 'comment-item';
-  const head = document.createElement('div');
-  head.className = 'comment-head';
-  const nick = document.createElement('span');
-  nick.className = 'comment-nick';
-  nick.textContent = c.nickname;
-  const time = document.createElement('span');
-  time.className = 'comment-time';
-  time.textContent = new Date(c.created_at).toLocaleString('ko-KR', {
-    timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit',
-  });
-  head.append(nick, time);
-  if (c.mine) {
-    const del = document.createElement('button');
-    del.className = 'comment-del';
-    del.textContent = '삭제';
-    del.onclick = () => removeComment(c.id);
-    head.appendChild(del);
-  }
-  const body = document.createElement('p');
-  body.className = 'comment-body';
-  body.textContent = c.body;
-  li.append(head, body);
-  return li;
-}
-
-async function submitComment(event) {
-  event.preventDefault();
-  if (!currentDate) return;
-  const nickEl = document.getElementById('comment-nick');
-  const bodyEl = document.getElementById('comment-body');
-  const btn = document.getElementById('comment-submit');
-  btn.disabled = true;
-  try {
-    const res = await apiFetch('/api/comments', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date: currentDate, nickname: nickEl.value, body: bodyEl.value, token: commentToken() }),
-    }, true);
-    if (!res.comment) { showToast(res.error || '등록 실패', 'error'); return; }
-    try { localStorage.setItem('commentNick', nickEl.value.trim()); } catch {}
-    bodyEl.value = '';
-    await loadComments(currentDate);
-    showToast('💬 등록했어요', 'success', 1800);
-    pilgrimEarn('note');   // 순례길 ✏️ 걸음 (하루 한 번)
-  } catch (e) {
-    showToast('등록 실패: ' + e.message, 'error');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function removeComment(id) {
-  if (!confirm('이 댓글을 삭제할까요?')) return;
-  try {
-    const res = await apiFetch(`/api/comments?id=${id}&token=${encodeURIComponent(commentToken())}`, { method: 'DELETE' }, true);
-    if (!res.ok) { showToast(res.error || '삭제 실패', 'error'); return; }
-    await loadComments(currentDate);
-  } catch (e) {
-    showToast('삭제 실패: ' + e.message, 'error');
-  }
-}
+// 💬 나눔(댓글 · 답글 · 이모지 반응)은 nanum.js
 
 
 // ═══════════════════════════════════════════
@@ -1182,6 +1138,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   closeMore();
   if (pilgrimOpen()) closePilgrim();
+  else if (nanumIsOpen()) closeNanum();
   else if (dockOpen) toggleDock(null);
 });
 

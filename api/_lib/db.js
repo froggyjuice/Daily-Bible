@@ -71,16 +71,30 @@ export async function logRun(run) {
   }
 }
 
-// ── 댓글 ──
+// ── 나눔 (댓글 · 답글) ──
+const COMMENT_COLS = 'id,parent_id,nickname,body,created_at,updated_at,deleted';
+const enc = encodeURIComponent;
+
+// 그날 나눔 전부 (본인 확인용 delete_hash / 비밀번호 여부 판단용 pw_hash 포함 — 응답 전에 API 에서 걷어냄)
 export async function listComments(date) {
   return rest(
-    `qt_comments?select=id,nickname,body,created_at,delete_hash&qt_date=eq.${encodeURIComponent(date)}` +
-    `&order=created_at.asc&limit=500`
+    `qt_comments?select=${COMMENT_COLS},delete_hash,pw_hash&qt_date=eq.${enc(date)}` +
+    `&order=created_at.asc&limit=1000`
   );
 }
 
+export async function getComment(id) {
+  const rows = await rest(`qt_comments?select=id,qt_date,parent_id,deleted,delete_hash,pw_hash&id=eq.${enc(id)}&limit=1`);
+  return rows[0] || null;
+}
+
+export async function hasReplies(id) {
+  const rows = await rest(`qt_comments?select=id&parent_id=eq.${enc(id)}&limit=1`);
+  return rows.length > 0;
+}
+
 export async function insertComment(row) {
-  const rows = await rest('qt_comments?select=id,nickname,body,created_at', {
+  const rows = await rest(`qt_comments?select=${COMMENT_COLS}`, {
     method: 'POST',
     body: row,
     prefer: 'return=representation',
@@ -88,13 +102,45 @@ export async function insertComment(row) {
   return rows[0];
 }
 
-// delete_hash 가 일치할 때만 삭제 → 삭제된 행 수
-export async function deleteComment(id, deleteHash) {
+export async function updateComment(id, patch) {
+  const rows = await rest(`qt_comments?id=eq.${enc(id)}&select=${COMMENT_COLS}`, {
+    method: 'PATCH',
+    body: patch,
+    prefer: 'return=representation',
+  });
+  return rows[0] || null;
+}
+
+export async function removeComment(id) {
+  await rest(`qt_comments?id=eq.${enc(id)}`, { method: 'DELETE', prefer: 'return=minimal' });
+}
+
+// ── 이모지 반응 ──
+export async function listReactions(date) {
+  return rest(`qt_reactions?select=target,emoji,voter_hash&qt_date=eq.${enc(date)}&limit=20000`);
+}
+
+export async function getReaction(date, target, voter) {
   const rows = await rest(
-    `qt_comments?id=eq.${encodeURIComponent(id)}&delete_hash=eq.${encodeURIComponent(deleteHash)}`,
-    { method: 'DELETE', prefer: 'return=representation' }
+    `qt_reactions?select=emoji&qt_date=eq.${enc(date)}&target=eq.${enc(target)}&voter_hash=eq.${enc(voter)}&limit=1`
   );
-  return rows.length;
+  return rows[0] || null;
+}
+
+export async function upsertReaction(row) {
+  await rest('qt_reactions?on_conflict=qt_date,target,voter_hash', {
+    method: 'POST',
+    body: row,
+    prefer: 'resolution=merge-duplicates,return=minimal',
+  });
+}
+
+export async function deleteReactions(date, target, voter) {
+  const who = voter ? `&voter_hash=eq.${enc(voter)}` : '';
+  await rest(`qt_reactions?qt_date=eq.${enc(date)}&target=eq.${enc(target)}${who}`, {
+    method: 'DELETE',
+    prefer: 'return=minimal',
+  });
 }
 
 // 기존 행에 오디오 정보만 채우기 (1회용 백필)
