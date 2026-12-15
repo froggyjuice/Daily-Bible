@@ -100,14 +100,12 @@
       <div class="tab-header" id="tab-header">
         <div class="tab-meta" id="content-meta">날짜를 선택하세요</div>
         <div class="tabs">
-          <!-- 좁은 화면: 책을 넘기듯 본문 ↔ 해설 쪽 이동 -->
+          <!-- 쪽 이동: 해설 → 본문 → 🍀 묵상 (넓은 화면은 두 쪽씩, 좁은 화면은 한 쪽씩) -->
           <button class="tab-btn page-pill active" id="pill-haeseol" onclick="goPage('haeseol')"><span class="pill-ico">📝 </span>해설</button>
           <button class="tab-btn page-pill"        id="pill-bonmun"  onclick="goPage('bonmun')"><span class="pill-ico">📖 </span>본문</button>
-          <!-- 메모 · 나눔 · 책갈피는 탭으로, 나머지 바로가기는 🔎 더깊게 (날짜 선택 시 표시) -->
+          <button class="tab-btn page-pill"        id="pill-mook"    onclick="goPage('mook')"><span class="pill-ico">🍀 </span>묵상<span class="tab-badge" id="comment-badge"></span></button>
+          <!-- 🔎 더깊게: 찬송 · 설교검색 · 구글검색 · 공유 (날짜 선택 시 표시) -->
           <div class="more-wrap" id="more-wrap" style="display:none">
-            <button class="tab-btn side-tab" id="dock-btn-memo" onclick="toggleDock('memo')" title="내 메모"><span class="side-ico">✏️</span><span class="side-label">메모</span></button>
-            <button class="tab-btn side-tab" id="menu-btn-nanum" onclick="openNanum()" title="오늘의 나눔"><span class="side-ico">💬</span><span class="side-label">나눔</span><span class="tab-badge" id="comment-badge"></span></button>
-            <button class="tab-btn side-tab" id="dock-btn-bookmarks" onclick="toggleDock('bookmarks')" title="책갈피 모아보기"><span class="side-ico">🔖</span><span class="side-label">책갈피</span><span class="tab-badge" id="bookmark-badge"></span></button>
             <div class="deep-wrap">
               <button class="tab-btn more-btn" id="btn-more" onclick="toggleMore()" aria-haspopup="menu" aria-expanded="false">🔎 더깊게</button>
               <div class="more-menu" id="more-menu" role="menu">
@@ -129,7 +127,7 @@
         <button class="install-close" onclick="dismissInstallBanner()" aria-label="안내 닫기">✕</button>
       </div>
 
-      <!-- 책 펼침면: 왼쪽 쪽 = 해설, 오른쪽 쪽 = 본문 (좁은 화면에서는 옆으로 넘김) -->
+      <!-- 책: 해설 → 본문 → 🍀 묵상 이 옆으로 이어짐 (넓은 화면은 두 쪽씩 펼침, 좁은 화면은 한 쪽씩 넘김) -->
       <div class="book" id="book">
         <section class="page page-left" id="page-haeseol" aria-label="해설">
           <div class="page-label">📝 해설</div>
@@ -163,66 +161,62 @@
             <p class="ft-short">비영리 묵상 · 나눔용 · 만든 이 <a href="mailto:ocean3251@naver.com">ocean3251@naver.com</a></p>
           </footer>
         </section>
-      </div>
-
-      <!-- 메모 / 책갈피 칸 (⋯ 더보기에서 열고, ✕ 나 같은 메뉴를 다시 누르면 닫힘) -->
-      <div class="dock" id="dock">
-        <div class="dock-drawer">
-          <button class="modal-close dock-close" onclick="toggleDock(null)" aria-label="닫기">✕</button>
-          <section class="nanum-section dock-section" id="dock-memo">
+        <!-- 🍀 묵상: 본문 오른쪽 쪽 — 메모 · 나눔 · 책갈피 -->
+        <section class="page page-right page-mook" id="page-mook" aria-label="묵상">
+          <div class="page-label">🍀 묵상</div>
+          <nav class="mook-nav" aria-label="묵상 바로가기">
+            <button class="chip" onclick="goMook('memo')">✏️ 메모</button>
+            <button class="chip" onclick="goMook('nanum')">💬 나눔 <b class="mook-n" id="mook-nanum-n"></b></button>
+            <button class="chip" onclick="goMook('bookmarks')">🔖 책갈피 <b class="mook-n" id="bookmark-badge"></b></button>
+          </nav>
+          <section class="mook-section" id="mook-memo">
             <h3 class="nanum-title">✏️ 내 메모 <small>이 브라우저에만 저장돼요</small></h3>
             <textarea class="nanum-input memo-input" id="memo-input" rows="5"
                       placeholder="오늘 말씀에서 받은 은혜, 적용할 점을 적어보세요" oninput="onMemoInput()" disabled></textarea>
             <div class="nanum-hint" id="memo-status"></div>
           </section>
 
-          <section class="nanum-section dock-section" id="dock-bookmarks">
+          <section class="mook-section" id="mook-nanum">
+            <h3 class="nanum-title">💬 오늘의 나눔 <small id="nanum-date"></small></h3>
+            <div class="nn-mood-card">
+              <div class="nn-mood-title">오늘 말씀, 마음이 어땠나요? <small id="nanum-mood-total"></small></div>
+              <div class="nn-mood-row" id="nanum-mood-btns"></div>
+            </div>
+            <div class="nn-toolbar">
+              <span class="nn-summary" id="nanum-summary"></span>
+              <span class="nn-sort" role="group" aria-label="정렬">
+                <button class="chip" id="nanum-sort-new" onclick="setNanumSort('new')">🕊️ 최신순</button>
+                <button class="chip" id="nanum-sort-top" onclick="setNanumSort('top')">🔥 공감순</button>
+              </span>
+            </div>
+            <ul class="nn-list" id="comment-list"></ul>
+          <form class="nn-form" id="comment-form" onsubmit="submitComment(event)">
+            <div class="nn-replying" id="nanum-replying" style="display:none">
+              <span>↪ <span id="nanum-replying-to"></span></span>
+              <button type="button" class="nn-act" onclick="cancelReply()" aria-label="답글 취소">✕</button>
+            </div>
+            <div class="nn-form-row">
+              <input class="nanum-input" id="comment-nick" maxlength="20" placeholder="닉네임" autocomplete="nickname" required>
+              <input class="nanum-input" id="comment-pw" type="password" maxlength="32" placeholder="비밀번호 (선택)" autocomplete="new-password"
+                     title="정해 두면 다른 기기에서도 이 글을 고치거나 지울 수 있어요">
+            </div>
+            <textarea class="nanum-input" id="comment-body" maxlength="1000" rows="2" placeholder="오늘 말씀에서 받은 은혜를 함께 나눠요" required></textarea>
+            <div class="nn-form-row nn-form-foot">
+              <button type="button" class="chip" onclick="nanumFromMemo()">✏️ 내 메모 가져오기</button>
+              <span class="nn-form-hint">비밀번호를 정하면 다른 기기에서도 수정·삭제할 수 있어요</span>
+              <button type="submit" class="login-btn primary" id="comment-submit">올리기</button>
+            </div>
+          </form>
+          </section>
+
+          <section class="mook-section" id="mook-bookmarks">
             <h3 class="nanum-title">🔖 책갈피 모아보기 <small id="bookmark-count"></small> <small>이 브라우저에만 저장돼요</small></h3>
             <ul class="bm-list" id="bookmark-list"></ul>
           </section>
-        </div>
+        </section>
       </div>
-    </main>
-  </div>
 
-  <!-- 💬 오늘의 나눔 — 그날 말씀 나눔 게시판 (답글 · 이모지 반응) -->
-  <div class="login-modal-backdrop" id="nanum-backdrop" style="display:none" onclick="closeNanum()"></div>
-  <div class="login-modal nanum-modal" id="nanum-modal" style="display:none" role="dialog" aria-label="오늘의 나눔">
-    <div class="login-modal-header">
-      <h3>💬 오늘의 나눔 <small id="nanum-date"></small></h3>
-      <button class="modal-close" onclick="closeNanum()" aria-label="닫기">✕</button>
-    </div>
-    <div class="nn-scroll">
-      <div class="nn-mood-card">
-        <div class="nn-mood-title">오늘 말씀, 마음이 어땠나요? <small id="nanum-mood-total"></small></div>
-        <div class="nn-mood-row" id="nanum-mood-btns"></div>
-      </div>
-      <div class="nn-toolbar">
-        <span class="nn-summary" id="nanum-summary"></span>
-        <span class="nn-sort" role="group" aria-label="정렬">
-          <button class="chip" id="nanum-sort-new" onclick="setNanumSort('new')">🕊️ 최신순</button>
-          <button class="chip" id="nanum-sort-top" onclick="setNanumSort('top')">🔥 공감순</button>
-        </span>
-      </div>
-      <ul class="nn-list" id="comment-list"></ul>
-    </div>
-    <form class="nn-form" id="comment-form" onsubmit="submitComment(event)">
-      <div class="nn-replying" id="nanum-replying" style="display:none">
-        <span>↪ <span id="nanum-replying-to"></span></span>
-        <button type="button" class="nn-act" onclick="cancelReply()" aria-label="답글 취소">✕</button>
-      </div>
-      <div class="nn-form-row">
-        <input class="nanum-input" id="comment-nick" maxlength="20" placeholder="닉네임" autocomplete="nickname" required>
-        <input class="nanum-input" id="comment-pw" type="password" maxlength="32" placeholder="비밀번호 (선택)" autocomplete="new-password"
-               title="정해 두면 다른 기기에서도 이 글을 고치거나 지울 수 있어요">
-      </div>
-      <textarea class="nanum-input" id="comment-body" maxlength="1000" rows="2" placeholder="오늘 말씀에서 받은 은혜를 함께 나눠요" required></textarea>
-      <div class="nn-form-row nn-form-foot">
-        <button type="button" class="chip" onclick="nanumFromMemo()">✏️ 내 메모 가져오기</button>
-        <span class="nn-form-hint">비밀번호를 정하면 다른 기기에서도 수정·삭제할 수 있어요</span>
-        <button type="submit" class="login-btn primary" id="comment-submit">올리기</button>
-      </div>
-    </form>
+    </main>
   </div>
 
   <!-- 🗺️ 천로역정 순례길 — 지도 / 이야기 / 관문 -->

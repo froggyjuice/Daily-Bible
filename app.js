@@ -60,7 +60,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   migrateHighlights();
   initInstall();
   document.getElementById('book').addEventListener('scroll', syncPagePills, { passive: true });
-  toggleDock(null);
 
   await loadEntries();
   migrateBookmarkChapters();
@@ -666,54 +665,67 @@ function clearPanels() {
 // ═══════════════════════════════════════════
 //  책 펼침면 — 넓은 화면은 양쪽 쪽, 좁은 화면은 옆으로 넘김
 // ═══════════════════════════════════════════
-// 쪽 순서: 왼쪽(첫 쪽) = 해설, 오른쪽(둘째 쪽) = 본문
-const PAGE_ORDER = ['haeseol', 'bonmun'];
+// 쪽 순서: 해설 → 본문 → 🍀 묵상. 넓은 화면은 두 쪽씩(해설|본문 ↔ 본문|묵상), 좁은 화면은 한 쪽씩
+const PAGE_ORDER = ['haeseol', 'bonmun', 'mook'];
 
-function goPage(name) {
+function pagesPerView() {
+  return window.matchMedia('(max-width: 900px)').matches ? 1 : 2;
+}
+
+// 지금 보이는 첫 쪽 번호
+function firstVisiblePage() {
+  const book = document.getElementById('book');
+  const w = book.clientWidth / pagesPerView();
+  return w ? Math.round(book.scrollLeft / w) : 0;
+}
+
+function pageVisible(name) {
+  const i = PAGE_ORDER.indexOf(name), f = firstVisiblePage();
+  return i >= f && i < f + pagesPerView();
+}
+
+function mookVisible() { return pageVisible('mook'); }
+
+function goPage(name, { smooth = true } = {}) {
+  const per = pagesPerView();
+  if (per > 1 && pageVisible(name)) return;          // 이미 펼쳐져 있음
+  const i = PAGE_ORDER.indexOf(name);
+  const start = Math.min(per > 1 && name === 'bonmun' ? 0 : i, PAGE_ORDER.length - per);
+  const book = document.getElementById('book');
   // scroll-snap 컨테이너에서는 scrollTo(smooth) 가 멈추는 경우가 있어 scrollIntoView 사용
-  document.getElementById(`page-${name}`)
-    .scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+  if (smooth) document.getElementById(`page-${PAGE_ORDER[start]}`).scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+  else book.scrollLeft = start * book.clientWidth / per;
 }
 
 function syncPagePills() {
-  const book = document.getElementById('book');
-  const idx = book.clientWidth ? Math.round(book.scrollLeft / book.clientWidth) : 0;
-  PAGE_ORDER.forEach((name, i) => document.getElementById(`pill-${name}`).classList.toggle('active', idx === i));
+  PAGE_ORDER.forEach(name => document.getElementById(`pill-${name}`).classList.toggle('active', pageVisible(name)));
 }
+window.addEventListener('resize', syncPagePills);
 
-// 날짜를 바꾸면 두 쪽 모두 맨 위, 좁은 화면은 첫 쪽(해설)부터
+// 날짜를 바꾸면 쪽마다 맨 위, 책은 첫 펼침(해설부터) — 묵상을 보고 있었으면 그대로
 function resetPages() {
   const book = document.getElementById('book');
-  book.scrollLeft = 0;
-  document.getElementById('page-bonmun').scrollTop = 0;
-  document.getElementById('page-haeseol').scrollTop = 0;
+  if (!mookVisible()) book.scrollLeft = 0;
+  PAGE_ORDER.filter(n => n !== 'mook').forEach(n => { document.getElementById(`page-${n}`).scrollTop = 0; });
   syncPagePills();
 }
 
-
-// ═══════════════════════════════════════════
-//  메모 / 책갈피 칸 — ⋯ 더보기에서 열고, 같은 항목을 다시 누르거나 ✕ 로 닫음
-// ═══════════════════════════════════════════
-let dockOpen = null;  // null | 'memo' | 'bookmarks'   (💬 나눔은 nanum.js 의 창)
-
-function toggleDock(which) {
-  dockOpen = dockOpen === which ? null : which;
-  const dock = document.getElementById('dock');
-  dock.classList.toggle('open', !!dockOpen);
-  ['memo', 'bookmarks'].forEach(k => {
-    document.getElementById(`dock-btn-${k}`).classList.toggle('active', dockOpen === k);
-    document.getElementById(`dock-${k}`).style.display = dockOpen === k ? '' : 'none';
-  });
-  if (dockOpen) document.getElementById('dock').scrollIntoView({ block: 'nearest' });
-  if (dockOpen === 'memo') document.getElementById('memo-input').focus({ preventScroll: true });
-  if (dockOpen === 'bookmarks') renderBookmarks();
+// 🍀 묵상 쪽의 한 칸(메모 · 나눔 · 책갈피)으로
+function goMook(section) {
+  goPage('mook');
+  const page = document.getElementById('page-mook');
+  const el = document.getElementById(`mook-${section}`);
+  const nav = page.querySelector('.mook-nav');
+  page.scrollTo({ top: el.offsetTop - page.offsetTop - (nav?.offsetHeight || 0) - 8, behavior: 'smooth' });
+  if (section === 'memo') setTimeout(() => document.getElementById('memo-input').focus({ preventScroll: true }), 350);
 }
+
 
 // ── 모바일 키보드에 메모·나눔 입력칸이 가리지 않게 ──
 // - 칸 안에 입력 중이면 body.typing → 좁은 화면에서는 순례길 띠·배너를 숨기고 책보다 칸을 먼저 보여줌
 // - 아이폰 Safari 는 키보드가 떠도 화면 높이가 그대로라, 보이는 높이(visualViewport)만큼 레이아웃을 줄임(--kb)
 //   (안드로이드 크롬은 viewport 의 interactive-widget=resizes-content 로 레이아웃이 저절로 줄어듦)
-const TYPING_FIELDS = '.dock textarea, .dock input, .nanum-modal textarea, .nanum-modal input';
+const TYPING_FIELDS = '.page-mook textarea, .page-mook input';
 
 function syncKeyboard() {
   const vv = window.visualViewport;
@@ -723,11 +735,11 @@ function syncKeyboard() {
   document.documentElement.style.setProperty('--kb', open ? `${kb}px` : '0px');
   if (open && window.scrollY) window.scrollTo(0, 0);   // Safari 가 화면을 밀어 올린 것을 되돌림
   const el = document.activeElement;
-  if (document.body.classList.contains('typing') && el?.closest('.dock, .nanum-modal')) el.scrollIntoView({ block: 'nearest' });
+  if (document.body.classList.contains('typing') && el?.closest('.page-mook')) el.scrollIntoView({ block: 'nearest' });
 }
 
 document.addEventListener('focusin', e => {
-  if (!e.target.closest(TYPING_FIELDS)) return;
+  if (!e.target.closest?.(TYPING_FIELDS)) return;
   document.body.classList.add('typing');
   setTimeout(syncKeyboard, 50);
   setTimeout(syncKeyboard, 400);   // 키보드가 다 올라온 뒤 한 번 더
@@ -950,7 +962,7 @@ async function migrateBookmarkChapters() {
   if (changed) {
     saveBookmarks(list);
     applyBookmarks();
-    if (dockOpen === 'bookmarks') renderBookmarks();
+    renderBookmarks();
   }
   try { localStorage.setItem(BM_FIX_KEY, '1'); } catch {}
 }
@@ -983,7 +995,7 @@ function bookmarkSelectedVerses() {
   saveBookmarks(list);
   clearVerseSelection();
   applyBookmarks();
-  if (dockOpen === 'bookmarks') renderBookmarks();
+  renderBookmarks();
   showToast(allOn ? '🔖 책갈피를 뺐어요' : '🔖 책갈피를 꽂았어요', 'success', 1600);
 }
 
@@ -1066,11 +1078,9 @@ function removeBookmark(b) {
 
 // 책갈피를 누르면 그 날짜 본문으로 가서 해당 절을 보여줌
 async function openBookmark(b) {
-  toggleDock(null);
   if (b.track && b.track !== currentVersion) await switchVersion(b.track);
   if (currentDate !== b.date) await selectDate(b.date);
-  const book = document.getElementById('book');
-  book.scrollLeft = document.getElementById('page-bonmun').offsetLeft;  // 좁은 화면: 본문 쪽으로
+  goPage('bonmun');   // 넓은 화면은 본문|묵상 그대로, 좁은 화면은 본문 쪽으로
   const el = findVerseEl(b);
   if (!el) return;
   el.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -1138,8 +1148,6 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   closeMore();
   if (pilgrimOpen()) closePilgrim();
-  else if (nanumIsOpen()) closeNanum();
-  else if (dockOpen) toggleDock(null);
 });
 
 

@@ -13,7 +13,6 @@ let nanumSort = 'new';        // 'new' 최신순 | 'top' 공감순
 let nanumReplyTo = null;      // { id, nickname } — 답글 쓰는 중
 let nanumEditing = null;      // 고치는 중인 글 id
 let nanumPicker = null;       // 반응 고르기 열린 대상 ('c:12')
-let nanumPoll = null;
 let nanumPw = '';             // 이번 방문에 한 번 입력한 비밀번호 (저장하지 않음)
 
 try { if (localStorage.getItem('nanumSort') === 'top') nanumSort = 'top'; } catch {}
@@ -38,7 +37,7 @@ function nanumPost(url, body) {
   }, true);
 }
 
-// 날짜를 고를 때(app.js selectDate) · 창을 열 때 · 30초마다(창이 열려 있을 때)
+// 날짜를 고를 때(app.js selectDate) · 30초마다(🍀 묵상 쪽이 보일 때)
 async function loadComments(dateStr, { quiet = false } = {}) {
   if (!dateStr) return;
   if (nanum.date !== dateStr) {
@@ -47,7 +46,7 @@ async function loadComments(dateStr, { quiet = false } = {}) {
   }
   if (!quiet) {
     setCommentCount(null);
-    if (nanumIsOpen()) document.getElementById('comment-list').innerHTML = '<li class="comment-empty">불러오는 중…</li>';
+    document.getElementById('comment-list').innerHTML = '<li class="comment-empty">불러오는 중…</li>';
   }
   try {
     const data = await apiFetch(`/api/comments?date=${dateStr}`, {
@@ -56,53 +55,34 @@ async function loadComments(dateStr, { quiet = false } = {}) {
     if (currentDate !== dateStr) return;
     nanum = { date: dateStr, comments: data.comments || [], reactions: data.reactions || {} };
     setCommentCount(nanum.comments.filter(c => !c.deleted).length);
-    if (nanumIsOpen()) renderNanum();
+    renderNanum();
   } catch {
-    if (!quiet && nanumIsOpen()) document.getElementById('comment-list').innerHTML = '<li class="comment-empty">나눔을 불러오지 못했어요</li>';
+    if (!quiet) document.getElementById('comment-list').innerHTML = '<li class="comment-empty">나눔을 불러오지 못했어요</li>';
   }
 }
 
 function setCommentCount(n) {
   const label = n ? String(n) : '';
   document.getElementById('comment-badge').textContent = label;
+  document.getElementById('mook-nanum-n').textContent = label;
 }
 
 
 // ═══════════════════════════════════════════
-//  창 열기 / 닫기
+//  🍀 묵상 쪽의 나눔 칸
 // ═══════════════════════════════════════════
-function openNanum() {
-  if (!currentDate) { showToast('본문을 불러온 뒤에 볼 수 있어요', 'info'); return; }
-  const modal = document.getElementById('nanum-modal');
-  const backdrop = document.getElementById('nanum-backdrop');
-  modal.style.display = 'flex';
-  backdrop.style.display = 'block';
+function openNanum() { goMook('nanum'); }
+
+// 묵상 쪽이 보이는 동안 30초마다 새 나눔 (고치는 중 · 반응 고르는 중에는 화면을 갈아엎지 않음)
+setInterval(() => {
+  if (document.visibilityState === 'visible' && currentDate && mookVisible() && !nanumEditing && !nanumPicker) {
+    loadComments(currentDate, { quiet: true });
+  }
+}, 30000);
+
+window.addEventListener('DOMContentLoaded', () => {
   try { document.getElementById('comment-nick').value ||= localStorage.getItem('commentNick') || ''; } catch {}
-  renderNanum();
-  loadComments(currentDate, { quiet: true });
-  clearInterval(nanumPoll);
-  nanumPoll = setInterval(() => {
-    // 고치는 중 · 반응 고르는 중에는 화면을 갈아엎지 않음
-    if (document.visibilityState === 'visible' && !nanumEditing && !nanumPicker) loadComments(currentDate, { quiet: true });
-  }, 30000);
-  setTimeout(() => { modal.classList.add('active'); backdrop.classList.add('active'); }, 10);
-}
-
-function closeNanum() {
-  if (!nanumIsOpen()) return;
-  clearInterval(nanumPoll);
-  nanumEditing = nanumPicker = null;
-  const modal = document.getElementById('nanum-modal');
-  const backdrop = document.getElementById('nanum-backdrop');
-  modal.classList.remove('active');
-  backdrop.classList.remove('active');
-  document.body.classList.remove('typing');
-  setTimeout(() => { modal.style.display = 'none'; backdrop.style.display = 'none'; }, 250);
-}
-
-function nanumIsOpen() {
-  return document.getElementById('nanum-modal').style.display === 'flex';
-}
+});
 
 
 // ═══════════════════════════════════════════

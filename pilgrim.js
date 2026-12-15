@@ -144,7 +144,7 @@ document.addEventListener('visibilitychange', () => {
 function pilgrimGoNote() {
   if (!currentDate) { showToast('본문을 불러온 뒤에 쓸 수 있어요', 'info'); return; }
   closePilgrim();
-  if (dockOpen !== 'memo' && dockOpen !== 'nanum') toggleDock('memo');
+  goMook('memo');
 }
 
 function pilgrimGoShare() {

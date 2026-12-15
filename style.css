@@ -1134,12 +1134,15 @@ html, body {
   .tab-btn { padding: 8px 9px 10px; font-size: .78rem; }
 }
 
-/* ── 책 펼침면 (본문 | 해설) ───────────────── */
+/* ── 책: 해설 → 본문 → 🍀 묵상 (넓은 화면은 두 쪽씩 펼침) ───────────────── */
 .book {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
   margin: 14px 18px 10px;
   background: var(--page);
   border-radius: 8px;
@@ -1147,16 +1150,12 @@ html, body {
   position: relative;
   overflow: hidden;
 }
-/* 가운데 제본선 */
-.book::after {
-  content: '';
-  position: absolute;
-  top: 0; bottom: 0; left: 50%;
-  width: 1px;
-  background: var(--border);
-  pointer-events: none;
-}
+/* 쪽 사이 제본선 */
+.book::-webkit-scrollbar { display: none; }
+.page + .page { box-shadow: inset 1px 0 0 var(--border); }
 .page {
+  flex: 0 0 50%;
+  scroll-snap-align: start;
   min-width: 0;
   overflow-y: auto;
   padding: 22px 30px 48px;
@@ -1183,60 +1182,21 @@ html, body {
 .page .markdown-body > h2:first-child { display: none; }
 .page .empty-state { height: 50vh; }
 
-/* 넓은 화면에서는 쪽 이동 버튼 불필요 */
-.page-pill { display: none; }
 
-/* ── 메모 / 나눔 / 책갈피 칸 (책 아래, 열렸을 때만) ── */
-.dock {
-  display: none;
-  position: relative;
-  flex-shrink: 0;
-  margin: 0 18px 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: none;
-  border-radius: 0 0 8px 8px;
-}
-.dock.open { display: block; }
-.book:has(+ .dock.open) { margin-bottom: 0; border-radius: 8px 8px 0 0; }
-.dock-drawer {
-  max-height: 45dvh;
-  overflow-y: auto;
-  padding: 6px 24px 18px;
-}
-.dock-close { position: absolute; top: 8px; right: 10px; z-index: 1; }
-.dock-section { max-width: 640px; margin: 10px auto 0; }
-.dock-section .nanum-title { padding-right: 34px; }
-
-/* 좁은 화면에서 메모·나눔 입력 중(키보드): 배너는 숨기고, 칸이 먼저 자리 잡은 뒤 남는 높이를 책이 씀 */
+/* 좁은 화면에서 입력 중(키보드)에는 설치 안내를 숨김 */
 @media (max-width: 900px) {
   body.typing .install-banner { display: none !important; }
-  body.typing .dock.open { flex-shrink: 1; min-height: 0; display: flex; flex-direction: column; }
-  body.typing .dock-drawer { max-height: none; min-height: 0; flex: 1; }
 }
-
-/* 더보기 메뉴: 메모 · 나눔 · 책갈피 와 나머지 사이 구분선 */
-.menu-sep { height: 1px; background: var(--border); margin: 4px 6px; }
 
 /* ── 좁은 화면: 책을 한 쪽씩 옆으로 넘김 ───── */
 @media (max-width: 900px) {
   .book {
-    display: flex;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
     margin: 0;
     border-radius: 0;
     box-shadow: none;
   }
-  .book::-webkit-scrollbar { display: none; }
-  .book::after { display: none; }
-  .page { flex: 0 0 100%; scroll-snap-align: start; padding: 16px 16px 40px; }
-  .page-pill { display: inline-block; }
-  .page-label { display: none; }   /* 위 📝 해설 / 📖 본문 버튼과 겹치므로 */
-  .dock { margin: 0; border-radius: 0; border-left: none; border-right: none; border-top: 1px solid var(--border); }
-  .dock-drawer { padding: 4px 14px 14px; max-height: 55dvh; }
+  .page { flex: 0 0 100%; padding: 16px 16px 40px; }
+  .page-label { display: none; }   /* 위 해설 / 본문 / 묵상 버튼과 겹치므로 */
 }
 
 /* ── 좁은 화면: 계절 버튼은 지금 것 하나만 (누르면 다음 계절) ── */
@@ -1668,13 +1628,7 @@ html, body {
   .pg-item-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
-/* ── 💬 오늘의 나눔 게시판 창 ───────────── */
-.nanum-modal { width: 600px; max-height: 90dvh; overflow: hidden; }
-.nanum-modal .login-modal-header { flex-shrink: 0; gap: 8px; }
-.nanum-modal .login-modal-header h3 { flex: 1; }
-.nanum-modal .login-modal-header h3 small { font-size: .74rem; font-weight: 400; color: var(--text-3); margin-left: 6px; }
-.nn-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 18px 10px; }
-
+/* ── 💬 오늘의 나눔 (🍀 묵상 쪽 안) ───────────── */
 /* 그날 말씀에 남기는 마음 */
 .nn-mood-card {
   padding: 12px 14px;
@@ -1780,12 +1734,13 @@ html, body {
 .nn-edit-row { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 .nn-edit-row .login-btn { flex: none; padding: 6px 18px; }
 
-/* 쓰기 (창 아래 고정) */
+/* 쓰기 */
 .nn-form {
-  flex-shrink: 0;
   display: flex; flex-direction: column; gap: 7px;
-  padding: 10px 18px 14px;
-  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
   background: var(--surface);
 }
 .nn-form .nanum-input { padding: 8px 11px; font-size: .88rem; }
@@ -1803,34 +1758,30 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  .nanum-modal {
-    top: auto; bottom: var(--kb, 0px); left: 0;
-    width: 100%; max-width: 100%;
-    max-height: calc(94dvh - var(--kb, 0px));
-    height: calc(94dvh - var(--kb, 0px));
-    border-radius: var(--radius) var(--radius) 0 0;
-    transform: translateY(20px);
-  }
-  .nanum-modal.active { transform: translateY(0); }
-  .nn-scroll { padding: 12px 12px 8px; }
-  .nn-form { padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
   .nn-form-hint { display: none; }
   .nn-mood-row { gap: 4px; }
   .nn-mood { min-width: 0; }
-  /* 입력 중에는 목록을 줄이고 쓰기 칸을 살림 */
-  body.typing .nn-mood-card { display: none; }
 }
 
-/* ── 본문 탭 줄: ✏️ 메모 · 💬 나눔 · 🔖 책갈피 탭 + 🔎 더깊게 ───────────── */
+/* ── 탭 줄: 해설 · 본문 · 🍀 묵상 + 🔎 더깊게 ───────────── */
 .more-wrap { display: inline-flex; align-items: center; gap: 2px; }
 .more-wrap[style*="none"] { display: none; }
 .deep-wrap { position: relative; display: inline-block; }
-.side-tab { display: inline-flex; align-items: center; gap: 4px; }
-.side-tab .tab-badge:not(:empty) { margin-left: 1px; }
-/* 좁은 화면: 탭은 아이콘(+수)만 */
-@media (max-width: 600px) {
-  .side-label { display: none; }
-  .side-tab { padding-left: 7px; padding-right: 7px; }
+#pill-mook .tab-badge:not(:empty) { margin-left: 4px; }
+
+/* ── 🍀 묵상 쪽: 메모 · 나눔 · 책갈피 ───────────── */
+.mook-nav {
+  position: sticky; top: -22px; z-index: 2;
+  display: flex; gap: 6px; flex-wrap: wrap;
+  margin: 0 -30px 6px; padding: 8px 30px;
+  background: var(--page);
+  border-bottom: 1px solid var(--border);
+}
+.mook-n:not(:empty) { font-family: 'Inter', sans-serif; font-weight: 700; color: var(--gold-light); margin-left: 2px; }
+.mook-section { max-width: 640px; margin: 18px auto 0; scroll-margin-top: 56px; }
+.mook-section + .mook-section { padding-top: 22px; border-top: 1px dashed var(--border); margin-top: 26px; }
+@media (max-width: 900px) {
+  .mook-nav { top: -16px; margin: 0 -16px 6px; padding: 8px 16px; }
 }
 @media (max-width: 420px) {
   .pill-ico { display: none; }
