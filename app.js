@@ -612,7 +612,7 @@ async function copySelectedVerses() {
   const header = buildCopyHeader(sorted);
 
   const body = sorted
-    .map(el => `${el.dataset.verseNum}. ${el.querySelector('.verse-text').textContent.trim()}`)
+    .map(el => `${el.dataset.verseNum} ${el.querySelector('.verse-text').textContent.trim()}`)
     .join('\n');
 
   const text = header ? `${header}\n${body}` : body;
