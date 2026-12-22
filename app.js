@@ -148,6 +148,9 @@ function restoreUI() {
     sidebarCollapsed = true;
     document.getElementById('sidebar').classList.add('collapsed');
     document.getElementById('sidebar-toggle-btn').classList.add('sidebar-collapsed');
+    // 불러오는 도중 resize 가 먼저 와서 켜진 백드롭이 남으면 화면 터치를 막으므로 치움
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (backdrop) { backdrop.classList.remove('active'); backdrop.style.display = 'none'; }
   } else {
     sidebarCollapsed = false;
   }

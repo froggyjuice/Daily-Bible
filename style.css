@@ -1148,7 +1148,7 @@ html, body {
   border-radius: 8px;
   box-shadow: 0 0 0 1px var(--border), 0 10px 30px rgba(0,0,0,.12);
   position: relative;
-  overflow: hidden;
+  overscroll-behavior-x: contain;   /* 끝 쪽에서 더 밀어도 브라우저 뒤로 가기가 되지 않게 */
 }
 /* 쪽 사이 제본선 */
 .book::-webkit-scrollbar { display: none; }
@@ -1195,7 +1195,7 @@ html, body {
     border-radius: 0;
     box-shadow: none;
   }
-  .page { flex: 0 0 100%; padding: 16px 16px 40px; }
+  .page { flex: 0 0 100%; padding: 16px 16px 40px; scroll-snap-stop: always; }   /* 한 번 밀면 한 쪽만 */
   .page-label { display: none; }   /* 위 해설 / 본문 / 묵상 버튼과 겹치므로 */
 }
 
